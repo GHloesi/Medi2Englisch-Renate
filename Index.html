@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Kontemplation & Einsichtsdialog V2</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js"></script>
+<style>
+:root{--bg:#f4f3ef;--card:#fff;--text:#2c302e;--muted:#6b726e;--accent:#3d6b5e;--soft:#eef3f1;--rec:#c04848;--pause:#d9822b;--border:#dcd9d0}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;padding:16px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+.container{max-width:840px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+header{text-align:center}header h1{margin:0;font-size:1.4rem;color:var(--accent)}header p{margin:4px 0 0;font-size:.9rem;color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px}
+h2{margin:0;font-size:1.05rem}
+.rc{display:flex;flex-direction:column;align-items:center;gap:14px}
+.timer{font-size:2.2rem;font-variant-numeric:tabular-nums;font-weight:600}
+.badge{font-size:.85rem;padding:4px 12px;border-radius:20px;background:#eae8e1;color:var(--muted)}
+.badge.recording{background:#fde8e8;color:var(--rec)}.badge.paused{background:#fef3c7;color:var(--pause)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+button{border:none;border-radius:12px;font-size:1rem;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-family:inherit}
+button:active{transform:scale(.98)}button:disabled{opacity:.45;cursor:not-allowed}
+#btnRec{flex:2;min-height:68px;font-size:1.2rem;background:var(--accent);color:#fff}#btnRec.on{background:var(--pause)}
+#btnStop{flex:1;min-height:68px;background:#e5e2d9;color:var(--text)}#btnStop.go{background:var(--rec);color:#fff}
+.mainrow{display:flex;gap:12px;width:100%;max-width:480px}
+label{display:block;font-size:.85rem;font-weight:600;margin-bottom:5px;color:var(--muted)}
+input[type=text],select,textarea{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:10px;font-size:1rem;font-family:inherit;background:#faf9f6;color:var(--text)}
+textarea{min-height:130px;resize:vertical;line-height:1.6}
+.meta{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:600px){.meta{grid-template-columns:1fr}}
+.b1{flex:1;min-width:150px;min-height:46px;padding:10px 14px;background:var(--soft);color:var(--accent);border:1px solid #c8dad4;font-size:.9rem}
+.b2{background:#eceae2;color:var(--text);min-height:46px;padding:10px 14px}
+.bs{min-height:34px!important;padding:4px 11px;font-size:.83rem;border-radius:8px}
+.bsave{flex:1;min-width:160px;min-height:48px;background:var(--accent);color:#fff;padding:10px 16px}
+.bd{background:transparent;color:var(--rec);border:1px solid #e6b8b8;min-height:32px;padding:4px 10px;font-size:.8rem}
+.hint{font-size:.78rem;color:var(--muted)}
+.th{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px;flex-wrap:wrap}
+.interim{font-size:.9rem;color:var(--muted);font-style:italic;min-height:22px}
+audio{width:100%;margin-top:10px;display:none}.alabel{font-size:.8rem;color:var(--muted);margin-top:8px;display:none}
+.words{margin-top:12px;padding:12px;border-radius:10px;background:#faf9f6;border:1px dashed var(--border);line-height:1.9;user-select:none;-webkit-user-select:none}
+.tok{display:inline-block;padding:2px 5px;margin:1px;border-radius:5px;cursor:pointer}.tok:hover{background:#dcebe5}.tok.picked{background:#d6ebe3;font-weight:600}
+.pair{position:sticky;top:0;z-index:5;display:flex;gap:8px;align-items:center;background:var(--soft);border:1px solid #c8dad4;border-radius:10px;padding:8px 10px;margin-bottom:10px;flex-wrap:wrap}.pair b{color:var(--accent)}.pair input{flex:1;min-width:120px;padding:7px 10px;font-size:.95rem;background:#fff}
+.vlist{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.vrow{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:center;background:#faf9f6;border:1px solid var(--border);border-radius:10px;padding:8px 10px}
+.vrow.act{border-color:var(--accent);background:#f2f7f5;box-shadow:0 0 0 2px rgba(61,107,94,.12)}
+@media(max-width:640px){.vrow{grid-template-columns:1fr}}
+.vrow input{padding:7px 10px;font-size:.92rem;background:#fff}.vact{display:flex;gap:6px;flex-wrap:wrap}
+.sh{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:10px;flex-wrap:wrap}
+.hitem{border:1px solid var(--border);background:#faf9f6;border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.hmeta{font-size:.8rem;color:var(--muted)}.hsnip{font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.empty{font-size:.9rem;color:var(--muted);text-align:center;padding:12px 0}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#2c302e;color:#fff;padding:10px 18px;border-radius:24px;font-size:.9rem;opacity:0;pointer-events:none;transition:opacity .25s;z-index:1000;max-width:90%;text-align:center}.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="container">
+<header><h1>Kontemplation & Einsichtsdialog</h1><p>V2 · Aufnahme (MP3), Transkript, EN-Audio & Vokabeln</p></header>
+
+<section class="card rc">
+  <div id="badge" class="badge">Bereit zur Aufnahme</div>
+  <div id="timer" class="timer">00:00</div>
+  <div class="mainrow"><button id="btnRec" type="button">● Aufnahme starten</button><button id="btnStop" type="button" disabled>■ Stopp</button></div>
+  <div id="lDe" class="alabel">Deutsche Aufnahme (MP3)</div><audio id="aDe" controls></audio>
+</section>
+
+<section class="card">
+  <div class="th"><label for="de" style="margin:0">Deutsches Transkript (live & editierbar)</label><span id="autosave" class="hint">Auto-Save aktiv</span></div>
+  <textarea id="de" placeholder="Hier erscheint beim Sprechen der deutsche Text..."></textarea>
+  <div id="interim" class="interim"></div>
+  <div class="row">
+    <button type="button" id="btnTakeSel" class="b1">🎯 Markierung → aktive Vokabelzeile</button>
+  </div>
+  <div class="row">
+    <button type="button" id="btnP1" class="b1">📋 Prompt: EN-Übersetzung (Text)</button>
+    <button type="button" id="btnP2" class="b1">🔊 Prompt: Übersetzung & Vorlesen</button>
+  </div>
+</section>
+
+<section class="card">
+  <div class="th"><label for="en" style="margin:0">Englische Übersetzung</label>
+    <div style="display:flex;gap:6px"><button type="button" id="btnPaste" class="b2 bs">Einfügen</button><button type="button" id="btnClear" class="b2 bs">Leeren</button></div></div>
+  <div class="pair"><span>EN: <b id="pairEn">–</b></span><span>→ DE:</span><input type="text" id="pairDe" placeholder="Deutsches Wort (unten antippen)" disabled></div>
+  <textarea id="en" placeholder="Englische Übersetzung aus dem LLM einfügen..."></textarea>
+  <div class="row">
+    <button type="button" id="btnSpeak" class="b1">▶ EN vorlesen</button>
+    <button type="button" id="btnSpeakStop" class="b2">⏹ Stopp</button>
+    <button type="button" id="btnImport" class="b1">📂 EN-Audio importieren</button>
+    <button type="button" id="btnSaveEn" class="b2" disabled>💾 EN-Audio speichern</button>
+    <input type="file" id="fileEn" accept="audio/*" hidden>
+  </div>
+  <div id="lEn" class="alabel">Englisches Audio</div><audio id="aEn" controls></audio>
+  <div class="words"><span class="hint" style="display:block">Doppel-Touch/Doppelklick auf ein englisches Wort legt eine Vokabelzeile an:</span><div id="enWords"></div></div>
+  <div class="words" style="margin-top:10px"><span class="hint" style="display:block">Deutsches Gegenstück – ein Tipp übernimmt das Wort in die Zielzeile:</span><div id="dePick"></div></div>
+</section>
+
+<section class="card">
+  <div class="meta">
+    <div><label for="topic">Thema / Bereich</label>
+      <select id="topic"><option>Einsichtsdialog</option><option>Meditation</option><option value="Einfuehrung">Einführung</option><option>Anleitung</option><option>Vorstellung</option><option value="Text">Text (Allgemein)</option></select></div>
+    <div><label for="fname">Dateiname (ohne Endung)</label><input type="text" id="fname"></div>
+  </div>
+  <div class="row"><button type="button" id="btnAll" class="bsave">💾 MP3 & TXT speichern</button><button type="button" id="btnTxt" class="b2">📄 Nur TXT</button><button type="button" id="btnMp3" class="b2" disabled>🎵 Nur MP3</button></div>
+</section>
+
+<section class="card">
+  <div class="sh"><div><h2>Vokabelliste (Englisch / Deutsch)</h2><span id="vhint" class="hint"></span></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="vAdd" class="b2 bs">+ Zeile</button><button type="button" id="vTxt" class="b2 bs">📄 TXT</button><button type="button" id="vAnki" class="b2 bs">🃏 Anki</button><button type="button" id="vClear" class="bd">Leeren</button></div></div>
+  <div id="vlist" class="vlist"></div>
+</section>
+
+<section class="card">
+  <div class="sh"><h2>Verlauf (lokal, IndexedDB)</h2><button type="button" id="hClear" class="bd">Verlauf leeren</button></div>
+  <div id="hlist"></div>
+</section>
+</div>
+<div id="toast" class="toast"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const DRAFT='kontemplation_draft_v2',VOC='kontemplation_vocab_v1',MAXH=50;
+const LS={get(k,d){try{const r=localStorage.getItem(k);return r?JSON.parse(r):d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{toast('Speicher voll/blockiert');return false}}};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const pad=n=>String(n).padStart(2,'0');
+const fmt=s=>pad(Math.floor(s/60))+':'+pad(s%60);
+let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),3200)}
+const cleanWord=r=>String(r||'').trim().replace(/^[^\p{L}\p{N}'-]+|[^\p{L}\p{N}'-]+$/gu,'');
+const defName=()=>{const n=new Date();return `${$('topic').value}-${n.getFullYear()}-${pad(n.getMonth()+1)}-${pad(n.getDate())}-${pad(n.getHours())}-${pad(n.getMinutes())}`};
+const baseName=()=>($('fname').value.trim()||defName()).replace(/\.(txt|mp3)$/i,'');
+
+// ---------- IndexedDB (Verlauf mit echten Blobs) ----------
+const dbp=new Promise((res,rej)=>{const r=indexedDB.open('kontemplation_v3',1);r.onupgradeneeded=()=>r.result.createObjectStore('h',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+async function tx(mode,fn){const d=await dbp;return new Promise((res,rej)=>{const t=d.transaction('h',mode);const rq=fn(t.objectStore('h'));t.oncomplete=()=>res(rq&&rq.result);t.onerror=()=>rej(t.error)})}
+const hAll=()=>tx('readonly',s=>s.getAll()).then(a=>(a||[]).sort((x,y)=>y.created.localeCompare(x.created)));
+const hPut=e=>tx('readwrite',s=>s.put(e));
+const hDel=id=>tx('readwrite',s=>s.delete(id));
+const hClr=()=>tx('readwrite',s=>s.clear());
+
+// ---------- Zustand ----------
+let state='idle',ctx,stream,node,enc,parts=[],recog,timer,sec=0,wake=null;
+let cur={id:null,de:null,en:null},actVoc=null,deVis=true;const urls={};
+function setAudio(key,el,lbl,blob){if(urls[key]){URL.revokeObjectURL(urls[key]);delete urls[key]}
+  if(blob){urls[key]=URL.createObjectURL(blob);el.src=urls[key]}else el.removeAttribute('src');
+  el.style.display=lbl.style.display=blob?'block':'none'}
+function setDe(b){cur.de=b;setAudio('de',$('aDe'),$('lDe'),b);$('btnMp3').disabled=!b}
+function setEn(b){cur.en=b;setAudio('en',$('aEn'),$('lEn'),b);$('btnSaveEn').disabled=!b}
+
+// ---------- Entwurf ----------
+function saveDraft(){const ok=LS.set(DRAFT,{de:$('de').value,en:$('en').value,topic:$('topic').value,fname:$('fname').value,sec});
+  if(ok)$('autosave').textContent='Gespeichert '+new Date().toLocaleTimeString('de-DE');schedulePersist()}
+function loadDraft(){const d=LS.get(DRAFT,null);if(!d){$('fname').value=defName();return}
+  if([...$('topic').options].some(o=>o.value===d.topic))$('topic').value=d.topic;
+  $('de').value=d.de||'';$('en').value=d.en||'';$('fname').value=d.fname||defName();
+  if(d.sec>0){sec=d.sec;$('timer').textContent=fmt(sec)}}
+let pt;function schedulePersist(){if(!cur.id)return;clearTimeout(pt);pt=setTimeout(persist,1500)}
+async function persist(){if(!cur.id)return;
+  const all=await hAll(),p=all.find(x=>x.id===cur.id);
+  await hPut({id:cur.id,title:baseName(),topic:$('topic').value,de:$('de').value,en:$('en').value,dur:sec,
+    created:p?p.created:new Date().toISOString(),updated:new Date().toISOString(),deBlob:cur.de,enBlob:cur.en});
+  for(const x of all.filter(x=>x.id!==cur.id).slice(MAXH-1))await hDel(x.id);
+  renderHistory()}
+
+// ---------- Aufnahme: AudioWorklet + inkrementelles MP3 ----------
+const WK=`class P extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(4096);this.n=0}
+process(i){const c=i[0][0];if(c){for(let k=0;k<c.length;k++){this.b[this.n++]=c[k];if(this.n===4096){this.port.postMessage(this.b.slice());this.n=0}}}return true}}
+registerProcessor('rec-proc',P)`;
+function pushPcm(f){if(state!=='recording'||!enc)return;
+  const s=new Int16Array(f.length);for(let i=0;i<f.length;i++){const v=Math.max(-1,Math.min(1,f[i]));s[i]=v<0?v*0x8000:v*0x7FFF}
+  for(let i=0;i<s.length;i+=1152){const b=enc.encodeBuffer(s.subarray(i,i+1152));if(b.length)parts.push(b)}}
+async function startCapture(){
+  if(!window.lamejs)throw new Error('lame');
+  stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+  ctx=new(window.AudioContext||window.webkitAudioContext)();
+  enc=new lamejs.Mp3Encoder(1,ctx.sampleRate,64);parts=[];
+  const url=URL.createObjectURL(new Blob([WK],{type:'application/javascript'}));
+  await ctx.audioWorklet.addModule(url);URL.revokeObjectURL(url);
+  node=new AudioWorkletNode(ctx,'rec-proc');node.port.onmessage=e=>pushPcm(e.data);
+  const mute=ctx.createGain();mute.gain.value=0;
+  ctx.createMediaStreamSource(stream).connect(node);node.connect(mute);mute.connect(ctx.destination)}
+function stopCapture(){let blob=null;
+  if(enc){const b=enc.flush();if(b.length)parts.push(b);if(parts.length)blob=new Blob(parts,{type:'audio/mpeg'})}
+  enc=null;parts=[];
+  if(node){node.port.onmessage=null;node.disconnect();node=null}
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+  if(ctx){ctx.close();ctx=null}
+  return blob}
+async function lockScreen(){try{if('wakeLock'in navigator)wake=await navigator.wakeLock.request('screen')}catch{}}
+function unlockScreen(){try{wake&&wake.release()}catch{}wake=null}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&state==='recording')lockScreen()});
+
+// ---------- Spracherkennung ----------
+function initRecog(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){toast('Live-Transkription wird von diesem Browser nicht unterstützt.');return null}
+  const r=new SR();r.lang='de-DE';r.continuous=true;r.interimResults=true;
+  r.onresult=ev=>{let im='',fin='';
+    for(let i=ev.resultIndex;i<ev.results.length;i++){const t=ev.results[i][0].transcript;ev.results[i].isFinal?fin+=t:im+=t}
+    if(fin){const c=$('de').value;$('de').value=c+(c&&!/\s$/.test(c)?' ':'')+fin.trim();$('de').scrollTop=1e9;saveDraft();if(deVis)renderDe()}
+    $('interim').textContent=im?'Erkenne: '+im:''};
+  r.onerror=e=>{if(!['no-speech','aborted'].includes(e.error))console.warn('SR',e.error)};
+  r.onend=()=>{$('interim').textContent='';if(state==='recording')setTimeout(()=>{if(state==='recording')try{r.start()}catch{}},300)};
+  return r}
+
+// ---------- Steuerung ----------
+let startTime=0;
+function startTimer(){clearInterval(timer);timer=setInterval(()=>{sec++;$('timer').textContent=fmt(sec)},1000)}
+$('btnRec').onclick=async()=>{
+  if(state==='idle'){
+    try{
+      setDe(null);setEn(null);sec=0;$('timer').textContent='00:00';
+      cur={id:'s_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),de:null,en:null};
+      $('fname').value=defName();
+      state='recording';await startCapture();await lockScreen();
+      recog=recog||initRecog();if(recog)try{recog.start()}catch{}
+      startTimer();saveDraft();ui()
+    }catch(e){state='idle';stopCapture();ui();toast(e.message==='lame'?'MP3-Encoder nicht geladen (Internet prüfen).':'Mikrofonzugriff fehlgeschlagen.')}
+  }else if(state==='recording'){state='paused';clearInterval(timer);saveDraft();if(recog)try{recog.stop()}catch{};ui()}
+  else{state='recording';if(recog)try{recog.start()}catch{};startTimer();ui()}
+};
+$('btnStop').onclick=async()=>{if(state==='idle')return;
+  state='idle';clearInterval(timer);if(recog)try{recog.stop()}catch{};
+  const blob=stopCapture();unlockScreen();$('interim').textContent='';
+  if(blob){setDe(blob);toast('Aufnahme beendet, MP3 bereit & im Verlauf gesichert.')}
+  await persist();saveDraft();ui()};
+function ui(){const b=$('badge'),r=$('btnRec'),s=$('btnStop');
+  if(state==='idle'){b.textContent=cur.de?'Aufnahme bereit zum Speichern':'Bereit zur Aufnahme';b.className='badge';r.textContent='● Neue Aufnahme';r.className='';s.disabled=true;s.className=''}
+  else if(state==='recording'){b.textContent='Aufnahme läuft...';b.className='badge recording';r.textContent='❚❚ Pause';r.className='on';s.disabled=false;s.className='go'}
+  else{b.textContent='Pausiert';b.className='badge paused';r.textContent='▶ Fortsetzen';r.className='';s.disabled=false;s.className='go'}}
+
+// ---------- Vorlesen (satzweise, beste Stimme) ----------
+function pickVoice(lang){const vs=speechSynthesis.getVoices().filter(v=>v.lang.replace('_','-').toLowerCase().startsWith(lang.slice(0,2)));
+  return vs.find(v=>v.lang.replace('_','-')===lang&&/natural|enhanced|premium|google/i.test(v.name))||vs.find(v=>v.lang.replace('_','-')===lang)||vs[0]}
+function speak(text,lang){if(!('speechSynthesis'in window)){toast('Sprachausgabe nicht unterstützt.');return}
+  speechSynthesis.cancel();const v=pickVoice(lang);
+  (text.match(/[^.!?\n]+[.!?]*/g)||[text]).map(s=>s.trim()).filter(Boolean).forEach(s=>{
+    const u=new SpeechSynthesisUtterance(s);u.lang=lang;u.rate=lang.startsWith('en')?.88:.95;if(v)u.voice=v;speechSynthesis.speak(u)})}
+$('btnSpeak').onclick=()=>{const t=$('en').value.trim();if(!t)return toast('Bitte zuerst englischen Text einfügen.');speak(t,'en-US')};
+$('btnSpeakStop').onclick=()=>{if('speechSynthesis'in window)speechSynthesis.cancel()};
+$('btnImport').onclick=()=>$('fileEn').click();
+$('fileEn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  if(!cur.id)cur.id='s_'+Date.now()+'_'+Math.random().toString(36).slice(2,6);
+  setEn(f);await persist();toast('EN-Audio importiert.')};
+$('btnSaveEn').onclick=()=>{if(!cur.en)return;const ext=(cur.en.type.split('/')[1]||'mp3').replace('mpeg','mp3');await_dl([{blob:cur.en,name:`${baseName()}-EN.${ext}`}])};
+
+// ---------- Vokabeln ----------
+const getV=()=>LS.get(VOC,[]),setV=l=>LS.set(VOC,l);
+const newId=()=>'voc_'+Date.now()+'_'+Math.random().toString(36).slice(2,6);
+function addEn(w){const c=cleanWord(w);if(!c)return;const l=getV();
+  const ex=l.find(v=>(v.en||'').toLowerCase()===c.toLowerCase());
+  if(ex){actVoc=ex.id;renderVocab();toast(`„${c}“ ist schon in der Liste – als Zielzeile gesetzt.`);return}
+  const id=newId();l.push({id,en:c,de:''});actVoc=id;setV(l);renderVocab();renderEn();
+  toast(`Zeile für „${c}“ angelegt – jetzt DE-Teil markieren.`)}
+function assignDe(snip){const c=String(snip||'').trim().replace(/^[.,;:!?„“"()]+|[.,;:!?„“"()]+$/g,'').trim();if(!c)return;
+  const l=getV();if(!l.length)return toast('Bitte zuerst ein englisches Wort doppeltippen.');
+  const t=l.find(v=>v.id===actVoc);if(!t)return toast('Bitte erst eine Zielzeile (🎯) wählen.');
+  t.de=c;setV(l);const nx=l.find(v=>!v.de);actVoc=nx?nx.id:t.id;renderVocab();renderDe();toast(`„${c}“ → „${t.en||'Zeile'}“`)}
+function markActive(){document.querySelectorAll('.vrow').forEach(r=>r.classList.toggle('act',r.dataset.id===actVoc));
+  const t=getV().find(v=>v.id===actVoc);$('vhint').textContent='Aktive Zielzeile für DE: '+(t?`„${t.en||'(ohne EN)'}“`:'–');
+  $('pairEn').textContent=t?(t.en||'(ohne EN)'):'–';$('pairDe').value=t?(t.de||''):'';$('pairDe').disabled=!t}
+function renderVocab(){const l=getV(),el=$('vlist');
+  if(!l.length){el.innerHTML='<div class="empty">Doppel-Touch auf ein englisches Wort legt eine Zeile an.</div>';markActive();return}
+  el.innerHTML=l.map(v=>`<div class="vrow" data-id="${esc(v.id)}">
+    <input type="text" data-id="${esc(v.id)}" data-f="en" value="${esc(v.en)}" placeholder="Englisch">
+    <input type="text" data-id="${esc(v.id)}" data-f="de" value="${esc(v.de)}" placeholder="Deutsch">
+    <div class="vact"><button type="button" class="b2 bs" data-a="t" data-id="${esc(v.id)}" title="Zielzeile">🎯</button>
+    <button type="button" class="b2 bs" data-a="en" data-id="${esc(v.id)}">🔊 EN</button>
+    <button type="button" class="b2 bs" data-a="de" data-id="${esc(v.id)}">🔊 DE</button>
+    <button type="button" class="bd bs" data-a="x" data-id="${esc(v.id)}">✕</button></div></div>`).join('');
+  markActive()}
+$('vlist').addEventListener('focusin',e=>{const i=e.target.closest('input[data-id]');if(i){actVoc=i.dataset.id;markActive()}});
+$('vlist').addEventListener('input',e=>{const i=e.target.closest('input[data-id]');if(!i)return;
+  const l=getV(),v=l.find(x=>x.id===i.dataset.id);if(!v)return;v[i.dataset.f]=i.value;setV(l);if(i.dataset.f==='en'){renderEn();markActive()}else{renderDe();if(i.dataset.id===actVoc)$('pairDe').value=i.value}});
+$('vlist').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;
+  const l=getV(),v=l.find(x=>x.id===b.dataset.id);if(!v)return;
+  if(b.dataset.a==='t'){actVoc=v.id;markActive()}
+  else if(b.dataset.a==='en'){v.en&&speak(v.en,'en-US')}
+  else if(b.dataset.a==='de'){v.de&&speak(v.de,'de-DE')}
+  else{const f=l.filter(x=>x.id!==v.id);if(actVoc===v.id)actVoc=f.length?f[f.length-1].id:null;setV(f);renderVocab();renderEn()}});
+$('vAdd').onclick=()=>{const l=getV(),id=newId();l.push({id,en:'',de:''});actVoc=id;setV(l);renderVocab()};
+$('vTxt').onclick=()=>{const l=getV();if(!l.length)return toast('Keine Vokabeln vorhanden.');
+  dlText(['Vokabelliste – '+new Date().toLocaleDateString('de-DE'),'='.repeat(40),...l.map(v=>`${v.en||'-'}  —  ${v.de||'-'}`)].join('\n'),`Vokabeln-${new Date().toISOString().slice(0,10)}.txt`)};
+$('vAnki').onclick=()=>{const l=getV().filter(v=>v.en&&v.de);if(!l.length)return toast('Keine vollständigen Paare (EN + DE).');
+  const c=s=>s.replace(/[\t\r\n]+/g,' ');
+  dlText(l.map(v=>`${c(v.en)}\t${c(v.de)}`).join('\n'),`Anki-${new Date().toISOString().slice(0,10)}.txt`);toast('Anki: Tab-getrennt, Feld 1 = EN, Feld 2 = DE')};
+$('vClear').onclick=()=>{if(getV().length&&confirm('Gesamte Vokabelliste löschen?')){localStorage.removeItem(VOC);actVoc=null;renderVocab();renderEn()}};
+
+// ---------- Klickbare Wörter ----------
+function dbl(el,cb){let last=0;el.addEventListener('dblclick',e=>{e.preventDefault();cb()});
+  el.addEventListener('touchend',e=>{const n=Date.now();if(n-last<340){e.preventDefault();last=0;cb()}else last=n},{passive:false})}
+function tokens(box,text,cb,picked,single){box.innerHTML='';
+  text.split(/(\s+)/).forEach(t=>{const c=cleanWord(t);
+    if(!c||/^\s+$/.test(t)){box.appendChild(document.createTextNode(t));return}
+    const s=document.createElement('span');s.className='tok'+(picked&&picked.has(c.toLowerCase())?' picked':'');s.textContent=t;if(single)s.addEventListener('click',()=>cb(c));else dbl(s,()=>cb(c));box.appendChild(s)})}
+function renderEn(){const t=$('en').value.trim(),b=$('enWords');
+  if(!t){b.innerHTML='<span class="hint">Noch kein englischer Text vorhanden.</span>';return}
+  tokens(b,t,addEn,new Set(getV().map(v=>(v.en||'').toLowerCase()).filter(Boolean)))}
+function renderDe(){const t=$('de').value.trim(),b=$('dePick');
+  if(!t){b.innerHTML='<span class="hint">Noch kein deutsches Transkript vorhanden.</span>';return}
+  tokens(b,t,assignDe,new Set(getV().flatMap(v=>(v.de||'').toLowerCase().split(/\s+/)).filter(Boolean)),true)}
+$('pairDe').addEventListener('input',e=>{const l=getV(),v=l.find(x=>x.id===actVoc);if(!v)return;v.de=e.target.value;setV(l);const i=document.querySelector(`.vrow[data-id="${actVoc}"] input[data-f="de"]`);if(i)i.value=v.de;renderDe()});
+$('btnTakeSel').onclick=()=>{const d=$('de');let s=d.value.slice(d.selectionStart,d.selectionEnd);if(!s.trim())s=String(getSelection());
+  if(!s.trim())return toast('Erst im Transkript einen Teil markieren.');if(s.length>80)return toast('Markierung zu lang (max. 80 Zeichen).');assignDe(s)};
+
+// ---------- Speichern / Teilen ----------
+function triggerDl(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.style.display='none';a.href=u;a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(u)},1500)}
+function dlText(txt,name){triggerDl(new Blob([txt],{type:'text/plain;charset=utf-8'}),name)}
+async function await_dl(files){
+  const mobile=/Android|iPhone|iPad/i.test(navigator.userAgent);
+  if(mobile&&navigator.canShare){const fs=files.map(f=>new File([f.blob],f.name,{type:f.blob.type||'application/octet-stream'}));
+    if(navigator.canShare({files:fs}))try{await navigator.share({files:fs});return}catch(e){if(e.name==='AbortError')return}}
+  for(const f of files){triggerDl(f.blob,f.name);await sleep(700)}}
+function txtContent(title,topic,de,en,iso){const d=iso?new Date(iso):new Date();
+  return `Titel/Datei: ${title}\nThema: ${topic}\nDatum: ${d.toLocaleString('de-DE')}\n${'='.repeat(40)}\n\n--- DEUTSCH (ORIGINAL / TRANSKRIPT) ---\n\n${(de||'').trim()||'(Kein Text vorhanden)'}\n\n${'='.repeat(40)}\n\n--- ENGLISCH (ÜBERSETZUNG) ---\n\n${(en||'').trim()||'(Noch keine englische Übersetzung)'}\n`}
+const curTxt=()=>({blob:new Blob([txtContent(baseName(),$('topic').value,$('de').value,$('en').value)],{type:'text/plain;charset=utf-8'}),name:baseName()+'.txt'});
+$('btnTxt').onclick=async()=>{await await_dl([curTxt()]);persist()};
+$('btnMp3').onclick=()=>cur.de&&await_dl([{blob:cur.de,name:baseName()+'.mp3'}]);
+$('btnAll').onclick=async()=>{const f=[curTxt()];if(cur.de)f.push({blob:cur.de,name:baseName()+'.mp3'});await await_dl(f);persist();if(!cur.de)toast('Nur TXT gespeichert (keine MP3 vorhanden).')};
+
+// ---------- Prompts ----------
+async function copy(t,m){try{await navigator.clipboard.writeText(t)}catch{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}toast(m)}
+$('btnP1').onclick=()=>{const t=$('de').value.trim();if(!t)return toast('Bitte zuerst deutschen Text aufnehmen.');
+  copy(`Please translate the following German text into natural, calm, and mindful English, preserving the contemplative tone suitable for meditation and Insight Dialogue (Einsichtsdialog).\nOutput ONLY the English translation without any introductory remarks, explanations, or formatting wrappers so I can copy and paste it directly:\n\n"""\n${t}\n"""`,'Übersetzungs-Prompt kopiert.')};
+$('btnP2').onclick=()=>{const t=$('de').value.trim();if(!t)return toast('Bitte zuerst deutschen Text aufnehmen.');
+  copy(`Translate the following German meditation / Insight Dialogue guidance into calm, soothing, natural English.\nThen, read the English translation aloud immediately in a slow, gentle, grounded voice with natural pauses for reflection. Keep your response strictly to the spoken English guidance without meta-commentary:\n\n"""\n${t}\n"""`,'Vorlese-Prompt kopiert (LLM-Voice-Modus).')};
+$('btnPaste').onclick=async()=>{try{const t=await navigator.clipboard.readText();if(!t)return toast('Zwischenablage ist leer.');$('en').value=t.trim();renderEn();saveDraft();toast('Übersetzung eingefügt.')}catch{toast('Bitte direkt ins Feld einfügen.');$('en').focus()}};
+$('btnClear').onclick=()=>{if(!confirm('Deutsches und englisches Textfeld leeren?'))return;$('de').value='';$('en').value='';$('interim').textContent='';setEn(null);cur.id=null;renderEn();if(deVis)renderDe();saveDraft()};
+
+// ---------- Verlauf ----------
+let hist=[];
+async function renderHistory(){hist=await hAll();const el=$('hlist');
+  if(!hist.length){el.innerHTML='<div class="empty">Noch keine beendeten Aufnahmen im Verlauf.</div>';return}
+  el.innerHTML=hist.map(i=>{const d=new Date(i.created).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+    return `<div class="hitem" data-id="${esc(i.id)}"><div><b>${esc(i.title)}</b> <span class="hmeta">[${esc(i.topic)}]</span><div class="hmeta">${d} • ${fmt(i.dur||0)}${i.deBlob?' • DE-MP3':''}${i.enBlob?' • EN-Audio':''}${i.en?' • EN-Text':''}</div></div>
+    <div class="hsnip">${esc(i.de||i.en||'(Kein Text)')}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+    ${i.deBlob?`<button type="button" class="b1 bs" data-a="pde">▶ DE</button>`:''}${i.enBlob?`<button type="button" class="b1 bs" data-a="pen">▶ EN</button>`:''}
+    <button type="button" class="b2 bs" data-a="load">↩ Laden</button><button type="button" class="b2 bs" data-a="txt">📄 TXT</button>
+    <button type="button" class="bd bs" data-a="del">Löschen</button></div><audio data-role="p" controls></audio></div>`}).join('')}
+$('hlist').addEventListener('click',async e=>{const b=e.target.closest('button[data-a]');if(!b)return;
+  const card=b.closest('.hitem'),i=hist.find(x=>x.id===card.dataset.id);if(!i)return;const a=b.dataset.a;
+  if(a==='pde'||a==='pen'){const p=card.querySelector('audio');if(p.dataset.u)URL.revokeObjectURL(p.dataset.u);
+    p.dataset.u=URL.createObjectURL(a==='pde'?i.deBlob:i.enBlob);p.src=p.dataset.u;p.style.display='block';p.play().catch(()=>{})}
+  else if(a==='load'){if(state!=='idle')return toast('Bitte laufende Aufnahme zuerst stoppen.');
+    cur={id:i.id,de:null,en:null};$('de').value=i.de||'';$('en').value=i.en||'';
+    if([...$('topic').options].some(o=>o.value===i.topic))$('topic').value=i.topic;
+    $('fname').value=i.title;sec=i.dur||0;$('timer').textContent=fmt(sec);setDe(i.deBlob||null);setEn(i.enBlob||null);
+    renderEn();if(deVis)renderDe();LS.set(DRAFT,{de:i.de,en:i.en,topic:i.topic,fname:i.title,sec});ui();toast(`„${i.title}“ geladen.`);scrollTo({top:0,behavior:'smooth'})}
+  else if(a==='txt'){dlText(txtContent(i.title,i.topic,i.de,i.en,i.created),i.title+'.txt')}
+  else if(a==='del'){await hDel(i.id);if(cur.id===i.id)cur.id=null;renderHistory()}});
+$('hClear').onclick=async()=>{if(hist.length&&confirm('Gesamten Verlauf löschen?')){await hClr();renderHistory()}};
+
+// ---------- Events & Init ----------
+$('de').addEventListener('input',()=>{saveDraft();if(deVis)renderDe()});
+$('en').addEventListener('input',()=>{saveDraft();renderEn()});
+$('fname').addEventListener('input',saveDraft);
+$('topic').addEventListener('change',()=>{if(state==='idle'&&!$('de').value.trim())$('fname').value=defName();saveDraft()});
+if('speechSynthesis'in window)speechSynthesis.getVoices();
+loadDraft();
+{const l=getV();if(l.length)actVoc=l[l.length-1].id}
+renderEn();renderVocab();renderDe();renderHistory();ui();
+</script>
+</body>
+</html>
